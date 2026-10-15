@@ -1,0 +1,9 @@
+body {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.dark body {
+  background: #030914 !important;
+  color: #f8fafc !important;
+}
