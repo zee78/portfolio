@@ -1,40 +1,84 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState("dark");
+const storageKey = "portfolio-theme";
+const themeOptions = [
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "system", label: "System", Icon: Monitor },
+];
+
+function getSystemTheme() {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyTheme(preference) {
+  const resolvedTheme = preference === "system" ? getSystemTheme() : preference;
+  document.documentElement.dataset.theme = resolvedTheme;
+  document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
+}
+
+export default function ThemeToggle({ mobile = false }) {
+  const [preference, setPreference] = useState("system");
+  const controlRef = useRef(null);
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("portfolio-theme");
-    const preferredTheme = window.matchMedia("(prefers-color-scheme: light)")
-      .matches
-      ? "light"
-      : "dark";
-    const nextTheme = savedTheme || preferredTheme;
-    setTheme(nextTheme);
-    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+    const savedPreference = window.localStorage.getItem(storageKey);
+    const initialPreference = ["light", "dark", "system"].includes(savedPreference)
+      ? savedPreference
+      : "system";
+    setPreference(initialPreference);
+    applyTheme(initialPreference);
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleSystemChange = () => {
+      if (window.localStorage.getItem(storageKey) !== "light" && window.localStorage.getItem(storageKey) !== "dark") {
+        applyTheme("system");
+      }
+    };
+    const handleThemeChange = (event) => {
+      setPreference(event.detail);
+      applyTheme(event.detail);
+    };
+
+    mediaQuery.addEventListener("change", handleSystemChange);
+    window.addEventListener("portfolio-theme-change", handleThemeChange);
+    return () => {
+      mediaQuery.removeEventListener("change", handleSystemChange);
+      window.removeEventListener("portfolio-theme-change", handleThemeChange);
+    };
   }, []);
 
-  function toggleTheme() {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    document.documentElement.classList.toggle("dark", nextTheme === "dark");
-    window.localStorage.setItem("portfolio-theme", nextTheme);
+  function selectTheme(nextPreference) {
+    window.localStorage.setItem(storageKey, nextPreference);
+    setPreference(nextPreference);
+    applyTheme(nextPreference);
+    window.dispatchEvent(new CustomEvent("portfolio-theme-change", { detail: nextPreference }));
+    controlRef.current?.removeAttribute("open");
   }
 
+  const currentOption = themeOptions.find((option) => option.value === preference) || themeOptions[2];
+  const CurrentIcon = currentOption.Icon;
+
   return (
-    <button
-      className="fixed right-20 top-4 z-30 grid h-9 w-9 place-items-center rounded-full border border-slate-300 bg-white text-base text-transparent shadow-lg transition hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-transparent"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-      title="Toggle colour theme"
-    >
-      {theme === "dark" ? "☀" : "☾"}
-      <span className="absolute text-slate-700 dark:text-slate-100">
-        {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-      </span>
-    </button>
+    <details ref={controlRef} className={`theme-control${mobile ? " theme-control-mobile" : ""}`}>
+      <summary aria-label={`Theme: ${currentOption.label}. Choose light, dark, or system theme.`}>
+        <CurrentIcon aria-hidden="true" size={16} />
+        <span className="theme-control-label">{currentOption.label}</span>
+        <ChevronDown aria-hidden="true" className="theme-control-chevron" size={14} />
+      </summary>
+      <div className="theme-menu" role="group" aria-label="Color theme">
+        {themeOptions.map(({ value, label, Icon }) => (
+          <button type="button" key={value} className={preference === value ? "is-active" : ""} aria-pressed={preference === value} onClick={() => selectTheme(value)}>
+            <Icon aria-hidden="true" size={15} />
+            <span>{label}</span>
+            {preference === value && <Check aria-hidden="true" size={14} />}
+          </button>
+        ))}
+      </div>
+      <span className="sr-only" aria-live="polite">Theme set to {currentOption.label}</span>
+    </details>
   );
 }

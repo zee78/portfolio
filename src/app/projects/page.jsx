@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const projects = [
   {
+    slug: "terrablocks",
     title: "TerraBlocks",
     type: "Real Estate Investment Platform",
     technologies: [
@@ -24,6 +29,7 @@ const projects = [
     ],
   },
   {
+    slug: "nucleus",
     title: "Nucleus",
     type: "Multi-Tenant Mortgage SaaS / LOS & CRM",
     technologies: [
@@ -52,6 +58,7 @@ const projects = [
     ],
   },
   {
+    slug: "lead-snap",
     title: "Lead Snap",
     type: "Local SEO, CRM & Sales SaaS Platform",
     technologies: [
@@ -71,6 +78,7 @@ const projects = [
     ],
   },
   {
+    slug: "data-feed-optimizer",
     title: "Data Feed Optimizer",
     type: "Data Processing & Web Scraping Platform",
     technologies: [
@@ -277,36 +285,64 @@ const projects = [
 ];
 
 export default function ProjectsPage() {
+  const [activeFilter, setActiveFilter] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(9);
+  const filters = ["All", "SaaS", "Marketplaces", "Dashboards", "E-commerce", "Integrations"];
+  const featuredProjects = projects.slice(0, 2);
+  const getCategories = (project) => {
+    const searchable = `${project.title} ${project.type} ${project.technologies.join(" ")}`.toLowerCase();
+    const categories = [];
+    if (searchable.includes("saas")) categories.push("SaaS");
+    if (searchable.includes("marketplace")) categories.push("Marketplaces");
+    if (searchable.includes("dashboard")) categories.push("Dashboards");
+    if (searchable.includes("e-commerce") || searchable.includes("ecommerce")) categories.push("E-commerce");
+    if (searchable.includes("api") || searchable.includes("integration") || searchable.includes("socket")) categories.push("Integrations");
+    return categories;
+  };
+  const projectsForGrid = useMemo(() => {
+    const source = activeFilter === "All" ? projects.slice(2) : projects;
+    return source.filter((project) => activeFilter === "All" || getCategories(project).includes(activeFilter));
+  }, [activeFilter]);
+  const visibleProjects = projectsForGrid.slice(0, visibleCount);
+
+  function changeFilter(filter) {
+    setActiveFilter(filter);
+    setVisibleCount(9);
+  }
+
   return (
-    <main className="mx-auto min-h-screen max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <header className="flex flex-wrap items-center justify-between gap-5 border-b border-slate-200 pb-6 dark:border-slate-800">
-        <Link href="/" className="flex items-center gap-3 font-bold">
-          <b className="text-2xl tracking-tighter text-blue-600">ZM</b>
-          <span>Zeeshan Masood</span>
+    <main className="projects-list-shell">
+      <header className="projects-list-nav">
+        <Link href="/" className="wordmark">
+          <span>ZM</span>
+          <b>Zeeshan Masood</b>
         </Link>
-        <Link
-          href="/#projects"
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-bold transition hover:border-blue-500 hover:text-blue-600 dark:border-slate-700"
-        >
-          <ArrowLeft size={16} /> Back to portfolio
-        </Link>
+        <div className="projects-nav-actions"><ThemeToggle /><Link href="/#projects" className="projects-list-back"><ArrowLeft size={16} /> Back to portfolio</Link></div>
       </header>
-      <section className="py-12 sm:py-16">
-        <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
-          Selected work
-        </p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
-          Production focused products across SaaS, marketplaces, data and
-          operations.
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">
-          A selection of platforms and applications built across frontend
-          engineering, backend systems, integrations, security and cloud
-          deployment.
+      <section className="projects-list-hero">
+        <p className="eyebrow">Selected work</p>
+        <h1>Production work, <em>built with operational depth.</em></h1>
+        <p>
+          Browse SaaS products, marketplaces, dashboards, integrations, and
+          business applications built across the full stack.
         </p>
       </section>
-      <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {projects.map(({ title, type, technologies, url, caseStudy }) => {
+      <section className="projects-featured" aria-labelledby="featured-projects">
+        <div className="projects-section-heading"><p className="eyebrow">Featured case studies</p><h2 id="featured-projects">Complex products, <em>owned end to end.</em></h2></div>
+        <div className="featured-project-grid">
+          {featuredProjects.map(({ slug, title, type, technologies, url, caseStudy }, index) => <article className={`featured-project-card featured-${index + 1}`} key={title}>
+            <div className="featured-project-visual" aria-hidden="true"><span>{index === 0 ? "Investor platform" : "Loan workspace"}</span><b>{index === 0 ? "Public site · Portal · Admin" : "Tenant · Branch · Team"}</b><div><i /><i /><i /></div></div>
+            <div className="featured-project-copy"><p className="projects-list-type">{type}</p><h3>{title}</h3><p>{caseStudy[0]}</p><div className="projects-list-tags">{technologies.map((technology) => <span key={technology}>{technology}</span>)}</div><div className="projects-list-links"><Link href={`/projects/${slug}`} className="case-study-link">View case study <ArrowRight size={15} /></Link>{url && <a href={url} target="_blank" rel="noreferrer" className="project-visit-link">Visit project <ExternalLink size={15} /></a>}</div></div>
+          </article>)}
+        </div>
+      </section>
+      <section className="projects-browser" aria-labelledby="all-projects">
+        <div className="projects-browser-heading"><div><p className="eyebrow">Project browser</p><h2 id="all-projects">Explore the complete collection.</h2></div><span>{projectsForGrid.length} projects</span></div>
+        <div className="projects-filter-row" role="toolbar" aria-label="Filter projects by category">
+          {filters.map((filter) => <button type="button" key={filter} onClick={() => changeFilter(filter)} className={activeFilter === filter ? "is-active" : ""} aria-pressed={activeFilter === filter}>{filter}</button>)}
+        </div>
+        <div className="projects-list-grid" aria-live="polite">
+        {visibleProjects.map(({ slug, title, type, technologies, url, caseStudy }, index) => {
           const caseStudyPoints = Array.isArray(caseStudy)
             ? caseStudy
             : [caseStudy];
@@ -314,63 +350,65 @@ export default function ProjectsPage() {
           return (
             <article
               key={title}
-              className="flex min-h-64 flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
+              className={`projects-list-card ${slug ? "has-case-study" : ""}`}
             >
-              <span className="grid h-11 w-11 place-items-center rounded-lg bg-blue-50 font-bold text-blue-600 dark:bg-blue-500/10">
-                {title.slice(0, 1)}
-              </span>
-              <p className="mt-5 text-sm text-blue-600">{type}</p>
-              <h2 className="mt-2 text-xl font-bold">{title}</h2>
-              <div className="mt-5 flex flex-wrap gap-2">
+               <div className="projects-list-card-top"><span>{String(index + 1).padStart(2, "0")}</span>{slug && <b>Case study</b>}</div>
+               <div className={`projects-card-visual visual-${(index % 6) + 1}`} aria-hidden="true"><i /><i /><i /><span>{title}</span></div>
+              <p className="projects-list-type">{type}</p>
+              <h2>{title}</h2>
+               <p className="projects-card-summary">{caseStudyPoints[0]}</p>
+              <div className="projects-list-tags">
                 {technologies.map((technology) => (
-                  <span
-                    key={technology}
-                    className="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                  >
-                    {technology}
-                  </span>
+                  <span key={technology}>{technology}</span>
                 ))}
               </div>
-              <details className="group mt-5 rounded-lg bg-slate-50 p-4 text-sm dark:bg-slate-800/70">
-                <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-slate-800 marker:hidden dark:text-slate-100">
-                  <FileText size={16} className="text-blue-600" />
+              <details className="projects-list-details">
+                <summary>
+                  <FileText size={16} />
                   Case study
-                  <ArrowRight
-                    size={15}
-                    className="ml-auto transition group-open:rotate-90"
-                  />
+                  <ArrowRight size={15} />
                 </summary>
-                <ul className="mt-3 space-y-2 leading-6 text-slate-600 dark:text-slate-300">
+                <ul>
                   {caseStudyPoints.map((point) => (
-                    <li key={point} className="flex gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
+                    <li key={point}>
+                      <i />
                       <span>{point}</span>
                     </li>
                   ))}
                 </ul>
               </details>
-              <div className="mt-auto pt-7">
+              <div className="projects-list-links">
+                {slug && (
+                  <Link
+                    href={`/projects/${slug}`}
+                    className="case-study-link"
+                  >
+                    Read case study <ArrowRight size={15} />
+                  </Link>
+                )}
                 {url ? (
                   <a
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-500"
+                    className="project-visit-link"
                   >
                     Visit project <ExternalLink size={15} />
                   </a>
-                ) : (
+                ) : !slug ? (
                   <a
                     href="mailto:zeeshanmsd93@gmail.com"
-                    className="inline-flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-500"
+                    className="project-visit-link"
                   >
                     Ask about this project <ArrowRight size={15} />
                   </a>
-                )}
+                ) : null}
               </div>
             </article>
           );
         })}
+        </div>
+        {visibleCount < projectsForGrid.length && <div className="projects-load-more"><button type="button" onClick={() => setVisibleCount((count) => count + 6)}>Load more projects <ArrowDownRight size={16} /></button></div>}
       </section>
     </main>
   );
